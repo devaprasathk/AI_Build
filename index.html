@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Living Ecosystem: The Bioluminescent Survival</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top-Left: 7 Core Biological Attributes -->
+      <div class="hud-panel attributes-panel">
+        <div class="panel-header">
+          <span class="organism-name" id="hud-stage">PROTO-CELL</span>
+          <span class="level-badge" id="hud-level">LVL 1</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label health">HEALTH</span>
+          <div class="stat-bar"><div class="stat-fill health" id="bar-health"></div></div>
+          <span class="stat-val" id="val-health">100/100</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label energy">ENERGY</span>
+          <div class="stat-bar"><div class="stat-fill energy" id="bar-energy"></div></div>
+          <span class="stat-val" id="val-energy">100/100</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label nutrients">NUTRIENTS</span>
+          <div class="stat-bar"><div class="stat-fill nutrients" id="bar-nutrients"></div></div>
+          <span class="stat-val" id="val-nutrients">25/100</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label oxygen">OXYGEN</span>
+          <div class="stat-bar"><div class="stat-fill oxygen" id="bar-oxygen"></div></div>
+          <span class="stat-val" id="val-oxygen">100%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label toxicity">TOXICITY</span>
+          <div class="stat-bar"><div class="stat-fill toxicity" id="bar-toxicity"></div></div>
+          <span class="stat-val" id="val-toxicity">0%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label adaptation">ADAPTATION</span>
+          <div class="stat-bar"><div class="stat-fill adaptation" id="bar-adaptation"></div></div>
+          <span class="stat-val" id="val-adaptation">10%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label xp">EXPERIENCE</span>
+          <div class="stat-bar"><div class="stat-fill xp" id="bar-xp"></div></div>
+          <span class="stat-val" id="val-xp">0/100</span>
+        </div>
+      </div>
+
+      <!-- Top-Center: Biome & Ecosystem Consequence Status -->
+      <div class="hud-center-top">
+        <div class="biome-pill">
+          <span class="biome-dot" id="biome-dot"></span>
+          <span id="hud-biome">Capillary Shallows</span>
+        </div>
+        <div class="alert-pill" id="hud-immune-pill">
+          <span>HOST IMMUNE ALERT:</span>
+          <strong id="hud-immune-val">LOW (0%)</strong>
+        </div>
+        <div class="event-banner hidden" id="hud-event-banner"></div>
+      </div>
+
+      <!-- Top-Right: Survival Timer & Controls -->
+      <div class="hud-panel top-right-panel">
+        <div class="timer-row">
+          <span class="timer-label">SURVIVAL</span>
+          <span class="timer-val" id="hud-timer">00:00</span>
+        </div>
+        <div class="mini-actions">
+          <button id="btn-evolve" class="hud-btn evolve-btn">
+            EVOLVE [Tab] <span class="evo-badge hidden" id="evo-points-badge">0</span>
+          </button>
+          <button id="btn-mute" class="hud-btn" title="Toggle Sound">AUDIO: ON</button>
+          <button id="btn-pause" class="hud-btn" title="Pause [Esc]">PAUSE</button>
+        </div>
+      </div>
+
+      <!-- Bottom-Center: Active Abilities & Consequences Log -->
+      <div class="hud-bottom-center">
+        <div class="toast-log" id="toast-log"></div>
+        <div class="abilities-bar">
+          <div class="ability-slot" id="ab-dash">
+            <div class="ab-key">SPACE / RMB</div>
+            <div class="ab-name">Flagella Dash</div>
+            <div class="ab-cd" id="cd-dash">READY</div>
+          </div>
+          <div class="ability-slot" id="ab-pulse">
+            <div class="ab-key">E</div>
+            <div class="ab-name">Bio-Pulse</div>
+            <div class="ab-cd" id="cd-pulse">READY</div>
+          </div>
+          <div class="ability-slot" id="ab-purge">
+            <div class="ab-key">Q</div>
+            <div class="ab-name">Membrane Purge</div>
+            <div class="ab-cd" id="cd-purge">READY</div>
+          </div>
+          <div class="ability-slot" id="ab-heal">
+            <div class="ab-key">R</div>
+            <div class="ab-name">Mitosis Repair</div>
+            <div class="ab-cd" id="cd-heal">READY</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Bio-Radar Minimap -->
+      <div class="radar-wrap">
+        <canvas id="radar-canvas" width="164" height="164"></canvas>
+        <div class="radar-label">BIO-RADAR • SCROLL ZOOM</div>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-screen" class="overlay-screen">
+      <div class="modal-card title-card">
+        <div class="eyebrow">MICROSCOPIC SURVIVAL SIMULATION</div>
+        <h1>LIVING ECOSYSTEM</h1>
+        <h2>THE BIOLUMINESCENT SURVIVAL</h2>
+        <p class="subtitle">
+          You are a fragile microorganism inside a living biological host. Every action alters the ecosystem—over-harvesting depletes oxygen, toxicity draws immune hunters, and symbiosis unlocks adaptation.
+        </p>
+
+        <div class="controls-grid">
+          <div><strong>WASD / Arrows</strong> Move &amp; Steer</div>
+          <div><strong>Mouse Aim</strong> Guide Heading (Optional)</div>
+          <div><strong>Space / Right-Click</strong> Flagella Dash</div>
+          <div><strong>E</strong> Bioluminescent Pulse (Scan &amp; Stun)</div>
+          <div><strong>Q</strong> Membrane Purge (Clear Toxicity)</div>
+          <div><strong>R</strong> Mitosis Repair (Nutrients → Health)</div>
+          <div><strong>Tab</strong> Evolution &amp; Adaptation Tree</div>
+          <div><strong>Scroll Wheel</strong> Camera Zoom</div>
+        </div>
+
+        <button id="btn-start" class="primary-btn">ENTER THE HOST</button>
+      </div>
+    </div>
+
+    <!-- Evolution Modal -->
+    <div id="evolution-modal" class="overlay-screen hidden">
+      <div class="modal-card evo-card">
+        <div class="modal-top">
+          <div>
+            <h2>CELLULAR EVOLUTION</h2>
+            <p class="evo-sub">Spend Nutrients &amp; Evolution Points to adapt to the host.</p>
+          </div>
+          <div class="evo-resources">
+            <span>EVO POINTS: <strong id="evo-pts">0</strong></span>
+            <span>NUTRIENTS: <strong id="evo-nutrients">0</strong></span>
+            <button id="btn-close-evo" class="hud-btn">RESUME [Tab]</button>
+          </div>
+        </div>
+        <div class="evo-grid" id="evo-grid"></div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-modal" class="overlay-screen hidden">
+      <div class="modal-card small-card">
+        <h2>SIMULATION PAUSED</h2>
+        <p>The host ecosystem awaits.</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-restart-pause" class="hud-btn">RESTART</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="overlay-screen hidden">
+      <div class="modal-card small-card">
+        <div class="eyebrow danger">CELLULAR COLLAPSE</div>
+        <h2>ORGANISM TERMINATED</h2>
+        <p id="death-reason" class="death-reason">Overwhelmed by the host environment.</p>
+        <div class="summary-stats" id="summary-stats"></div>
+        <button id="btn-restart" class="primary-btn">EVOLVE ANEW</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

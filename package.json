@@ -1,0 +1,17 @@
+{
+  "name": "living-ecosystem-bioluminescent-survival",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Living Ecosystem: The Bioluminescent Survival - A 2D microscopic survival simulation game",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}
