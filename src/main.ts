@@ -4,10 +4,21 @@ import { Camera } from './world/Camera.ts';
 import { Player } from './entities/Player.ts';
 import { OrganismManager } from './entities/OrganismManager.ts';
 import { EcosystemSystem } from './systems/Ecosystem.ts';
-import { createEvolutionTree } from './systems/Evolution.ts';
+import { applyEvolution, createEvolutionTree } from './systems/Evolution.ts';
 import { Renderer } from './render/Renderer.ts';
 import { SoundEngine } from './audio/SoundEngine.ts';
 import { HUD } from './ui/HUD.ts';
+import { IntroSequence } from './cinematic/IntroSequence.ts';
+import { MenuBackground } from './menu/MenuBackground.ts';
+import { MainMenu } from './menu/MainMenu.ts';
+import { EvolutionArchive } from './archive/EvolutionArchive.ts';
+import {
+  clearSavedRun,
+  loadSavedRun,
+  loadSettings,
+  saveRunState,
+  saveSettings,
+} from './state/Persistence.ts';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
@@ -15,7 +26,6 @@ const radarCanvas = document.getElementById('radar-canvas') as HTMLCanvasElement
 const radarCtx = radarCanvas.getContext('2d')!;
 
 const hudEl = document.getElementById('hud')!;
-const titleScreen = document.getElementById('title-screen')!;
 const evoModal = document.getElementById('evolution-modal')!;
 const pauseModal = document.getElementById('pause-modal')!;
 const gameOverModal = document.getElementById('gameover-modal')!;
@@ -23,6 +33,12 @@ const gameOverModal = document.getElementById('gameover-modal')!;
 const sound = new SoundEngine();
 const hud = new HUD();
 const renderer = new Renderer(ctx, radarCtx);
+const menuBg = new MenuBackground();
+const archive = new EvolutionArchive();
+
+let settings = loadSettings();
+sound.setMuted(settings.muted);
+sound.setVolume(settings.volume);
 
 let world = new World();
 let camera = new Camera(WORLD_CENTER, WORLD_CENTER);
@@ -40,9 +56,38 @@ let paused = false;
 let evoOpen = false;
 let gameOver = false;
 let simTime = 0;
+let autoSaveTimer = 5;
 let lastFrame = performance.now();
 let lastBiomeId = 'capillary_shallows';
 let hitCooldown = 0;
+
+const intro = new IntroSequence(sound, () => {
+  settings.introCompleted = true;
+  saveSettings(settings);
+  mainMenu.show();
+});
+intro.setReducedMotion(settings.reducedMotion);
+
+const mainMenu = new MainMenu(settings, {
+  onBeginEvolution: () => startNewGame(),
+  onContinueSurvival: () => continueSavedGame(),
+  onOpenArchive: () => archive.open(),
+  onReplayIntro: () => {
+    hudEl.classList.add('hidden');
+    intro.start();
+  },
+  onSettingsChanged: (updated) => {
+    settings = updated;
+    saveSettings(settings);
+    sound.setMuted(settings.muted);
+    sound.setVolume(settings.volume);
+    intro.setReducedMotion(settings.reducedMotion);
+    document.getElementById('btn-mute')!.textContent = settings.muted ? 'AUDIO: OFF' : 'AUDIO: ON';
+  },
+});
+
+document.getElementById('btn-skip-intro')!.onclick = () => intro.skip();
+document.getElementById('btn-close-archive')!.onclick = () => archive.close();
 
 // Input State
 const keys = new Set<string>();
@@ -75,8 +120,29 @@ function addFloatingText(x: number, y: number, text: string, color: string): voi
   floatingTexts.push({ x, y, vy: -32, text, color, life: 1.15, maxLife: 1.15 });
 }
 
+function persistCurrentRun(): void {
+  if (!running || gameOver) return;
+  saveRunState({
+    savedAt: Date.now(),
+    simTime,
+    playerX: player.x,
+    playerY: player.y,
+    playerRadius: player.radius,
+    attrs: { ...player.attrs },
+    unlockedEvolutions: evolutionTree.filter((n) => n.unlocked).map((n) => n.id),
+    hostImmuneAlert: ecosystem.state.hostImmuneAlert,
+    ecosystemHarmony: ecosystem.state.ecosystemHarmony,
+    totalConsumed: ecosystem.state.totalConsumed,
+    symbiontsHelped: ecosystem.state.symbiontsHelped,
+    symbiontsHarmed: ecosystem.state.symbiontsHarmed,
+    biomesVisited: Array.from(ecosystem.state.biomesVisited),
+    organismsDiscovered: Array.from(ecosystem.state.organismsDiscovered),
+  });
+}
+
 function startNewGame(): void {
   sound.init();
+  sound.setSceneMood('game');
   world = new World();
   camera = new Camera(WORLD_CENTER, WORLD_CENTER);
   player = new Player(WORLD_CENTER, WORLD_CENTER);
@@ -88,6 +154,7 @@ function startNewGame(): void {
   pulses = [];
   floatingTexts = [];
   simTime = 0;
+  autoSaveTimer = 5;
   hitCooldown = 0;
   lastBiomeId = 'capillary_shallows';
   gameOver = false;
@@ -95,12 +162,48 @@ function startNewGame(): void {
   evoOpen = false;
   running = true;
 
-  titleScreen.classList.add('hidden');
+  mainMenu.hide();
   gameOverModal.classList.add('hidden');
   pauseModal.classList.add('hidden');
   evoModal.classList.add('hidden');
   hudEl.classList.remove('hidden');
   hud.pushToast('Entered Capillary Shallows. Absorb green flora & bio-motes to grow.');
+}
+
+function continueSavedGame(): void {
+  const saved = loadSavedRun();
+  if (!saved) {
+    startNewGame();
+    return;
+  }
+  startNewGame();
+  simTime = saved.simTime;
+  player.x = saved.playerX;
+  player.y = saved.playerY;
+  player.radius = saved.playerRadius;
+  player.attrs = { ...saved.attrs };
+  camera = new Camera(player.x, player.y);
+
+  for (const id of saved.unlockedEvolutions) {
+    const node = evolutionTree.find((n) => n.id === id);
+    if (node && !node.unlocked) {
+      // Re-apply stat mutations without double-charging saved points/nutrients
+      const pts = player.attrs.evolutionPoints;
+      const nut = player.attrs.nutrients;
+      applyEvolution(node, player);
+      player.attrs.evolutionPoints = pts;
+      player.attrs.nutrients = nut;
+    }
+  }
+
+  ecosystem.state.hostImmuneAlert = saved.hostImmuneAlert;
+  ecosystem.state.ecosystemHarmony = saved.ecosystemHarmony;
+  ecosystem.state.totalConsumed = saved.totalConsumed;
+  ecosystem.state.symbiontsHelped = saved.symbiontsHelped;
+  ecosystem.state.symbiontsHarmed = saved.symbiontsHarmed;
+  ecosystem.state.biomesVisited = new Set(saved.biomesVisited);
+  ecosystem.state.organismsDiscovered = new Set(saved.organismsDiscovered);
+  hud.pushToast(`Resumed survival at Level ${player.attrs.level}.`);
 }
 
 function toggleEvolutionModal(): void {
@@ -224,7 +327,11 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     toggleEvolutionModal();
   } else if (k === 'escape' || k === 'p') {
-    togglePause();
+    if (intro.isActive()) {
+      intro.skip();
+    } else {
+      togglePause();
+    }
   }
 });
 
@@ -256,15 +363,28 @@ window.addEventListener(
   { passive: true }
 );
 
-document.getElementById('btn-start')!.onclick = startNewGame;
 document.getElementById('btn-restart')!.onclick = startNewGame;
 document.getElementById('btn-restart-pause')!.onclick = startNewGame;
+document.getElementById('btn-exit-menu')!.onclick = () => {
+  persistCurrentRun();
+  running = false;
+  paused = false;
+  pauseModal.classList.add('hidden');
+  hudEl.classList.add('hidden');
+  sound.setSceneMood('menu');
+  mainMenu.show();
+};
 document.getElementById('btn-resume')!.onclick = togglePause;
-document.getElementById('btn-pause')!.onclick = togglePause;
+document.getElementById('btn-pause')!.onclick = () => {
+  persistCurrentRun();
+  togglePause();
+};
 document.getElementById('btn-evolve')!.onclick = toggleEvolutionModal;
 document.getElementById('btn-close-evo')!.onclick = toggleEvolutionModal;
 document.getElementById('btn-mute')!.onclick = () => {
   const muted = sound.toggleMute();
+  settings.muted = muted;
+  saveSettings(settings);
   document.getElementById('btn-mute')!.textContent = muted ? 'AUDIO: OFF' : 'AUDIO: ON';
 };
 
@@ -392,6 +512,7 @@ function handleOrganismInteractions(dt: number): string | null {
 function triggerGameOver(reason: string): void {
   gameOver = true;
   running = false;
+  clearSavedRun();
   document.getElementById('death-reason')!.textContent = reason;
 
   const mins = String(Math.floor(simTime / 60)).padStart(2, '0');
@@ -413,8 +534,27 @@ function tick(now: number): void {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
 
+  if (intro.isActive()) {
+    intro.update(dt);
+    intro.render(ctx, canvas.width, canvas.height);
+    requestAnimationFrame(tick);
+    return;
+  }
+
+  if (!running && !gameOver) {
+    menuBg.update(dt, settings.reducedMotion);
+    menuBg.render(ctx, canvas.width, canvas.height);
+    requestAnimationFrame(tick);
+    return;
+  }
+
   if (running && !paused && !evoOpen && !gameOver) {
     simTime += dt;
+    autoSaveTimer -= dt;
+    if (autoSaveTimer <= 0) {
+      autoSaveTimer = 5;
+      persistCurrentRun();
+    }
     if (mouseIdleTimer > 0) {
       mouseIdleTimer -= dt;
       if (mouseIdleTimer <= 0) mouseMovedRecently = false;
@@ -520,6 +660,13 @@ function tick(now: number): void {
   );
 
   requestAnimationFrame(tick);
+}
+
+// Launch Experience: Cinematic Intro on first visit, otherwise Animated Main Menu
+if (!settings.introCompleted) {
+  intro.start();
+} else {
+  mainMenu.show();
 }
 
 requestAnimationFrame(tick);

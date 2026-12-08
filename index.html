@@ -123,28 +123,119 @@
       </div>
     </div>
 
-    <!-- Title Screen -->
-    <div id="title-screen" class="overlay-screen">
-      <div class="modal-card title-card">
+    <!-- Cinematic Evolutionary Intro Overlay -->
+    <div id="intro-overlay" class="intro-overlay hidden">
+      <div class="intro-top-bar">
+        <span class="intro-badge">EVOLUTIONARY PROLOGUE</span>
+        <button id="btn-skip-intro" class="hud-btn skip-btn">SKIP INTRODUCTION [ESC]</button>
+      </div>
+      <div class="intro-text-wrap" id="intro-text-wrap">
+        <div class="intro-eyebrow" id="intro-eyebrow">4.0 BILLION YEARS AGO</div>
+        <h1 class="intro-title" id="intro-title">BEFORE THE WORLD KNEW LIFE...</h1>
+        <p class="intro-subtitle" id="intro-subtitle"></p>
+      </div>
+      <div class="intro-progress-wrap">
+        <div class="intro-progress-bar">
+          <div class="intro-progress-fill" id="intro-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Animated Main Menu -->
+    <div id="title-screen" class="overlay-screen menu-screen hidden">
+      <div class="modal-card title-card menu-card">
         <div class="eyebrow">MICROSCOPIC SURVIVAL SIMULATION</div>
         <h1>LIVING ECOSYSTEM</h1>
         <h2>THE BIOLUMINESCENT SURVIVAL</h2>
         <p class="subtitle">
-          You are a fragile microorganism inside a living biological host. Every action alters the ecosystem—over-harvesting depletes oxygen, toxicity draws immune hunters, and symbiosis unlocks adaptation.
+          Life has spent billions of years adapting to survive. Now, you are the next organism in that story.
         </p>
 
+        <div class="menu-buttons">
+          <button id="btn-start" class="primary-btn menu-btn">1. BEGIN EVOLUTION</button>
+          <button id="btn-continue" class="hud-btn menu-btn" disabled>2. CONTINUE SURVIVAL</button>
+          <button id="btn-archive" class="hud-btn menu-btn">3. EVOLUTION ARCHIVE</button>
+          <button id="btn-howto" class="hud-btn menu-btn">4. HOW TO PLAY</button>
+          <button id="btn-settings" class="hud-btn menu-btn">5. SETTINGS</button>
+          <button id="btn-replay-intro" class="hud-btn menu-btn">6. REPLAY INTRODUCTION</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Evolution Archive Modal -->
+    <div id="archive-modal" class="overlay-screen hidden">
+      <div class="modal-card archive-card">
+        <div class="modal-top">
+          <div>
+            <h2>EVOLUTION ARCHIVE</h2>
+            <p class="evo-sub">Interactive branching history of cellular life — distinguishing evidence, hypotheses, and unknowns.</p>
+          </div>
+          <button id="btn-close-archive" class="hud-btn">RETURN TO MENU</button>
+        </div>
+        <div class="archive-layout">
+          <div class="archive-tree-wrap" id="archive-tree-wrap"></div>
+          <div class="archive-side">
+            <canvas id="archive-preview-canvas" width="220" height="140"></canvas>
+            <div class="archive-detail" id="archive-detail"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div id="howto-modal" class="overlay-screen hidden">
+      <div class="modal-card">
+        <div class="modal-top">
+          <div>
+            <h2>HOW TO PLAY</h2>
+            <p class="evo-sub">Every action has a biological consequence inside the living host.</p>
+          </div>
+          <button id="btn-close-howto" class="hud-btn">CLOSE</button>
+        </div>
         <div class="controls-grid">
           <div><strong>WASD / Arrows</strong> Move &amp; Steer</div>
-          <div><strong>Mouse Aim</strong> Guide Heading (Optional)</div>
+          <div><strong>Mouse Aim</strong> Guide Heading</div>
           <div><strong>Space / Right-Click</strong> Flagella Dash</div>
-          <div><strong>E</strong> Bioluminescent Pulse (Scan &amp; Stun)</div>
+          <div><strong>E</strong> Bio-Pulse (Scan &amp; Stun)</div>
           <div><strong>Q</strong> Membrane Purge (Clear Toxicity)</div>
           <div><strong>R</strong> Mitosis Repair (Nutrients → Health)</div>
           <div><strong>Tab</strong> Evolution &amp; Adaptation Tree</div>
           <div><strong>Scroll Wheel</strong> Camera Zoom</div>
         </div>
+        <p class="subtitle" style="margin-bottom:0;">
+          Seek <strong>Chloroplast Blooms</strong> &amp; <strong>Bio-Motes</strong> for nutrients, stay near <strong>Oxygen Vents</strong>, cooperate with <strong>Symbiont Ciliates</strong>, and avoid spiking <strong>Host Immune Alert</strong> which draws aggressive Macrophages.
+        </p>
+      </div>
+    </div>
 
-        <button id="btn-start" class="primary-btn">ENTER THE HOST</button>
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="overlay-screen hidden">
+      <div class="modal-card small-card">
+        <h2>SETTINGS</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Mute Audio</span>
+            <input type="checkbox" id="set-muted" />
+          </label>
+          <label class="setting-row">
+            <span>Master Volume (<span id="set-volume-val">75%</span>)</span>
+            <input type="range" id="set-volume" min="0" max="100" value="75" />
+          </label>
+          <label class="setting-row">
+            <span>Reduced Motion</span>
+            <input type="checkbox" id="set-reduced-motion" />
+          </label>
+          <label class="setting-row">
+            <span>Graphics Quality</span>
+            <select id="set-graphics" class="hud-btn">
+              <option value="high">High (Full Glow)</option>
+              <option value="balanced">Balanced (60 FPS)</option>
+            </select>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-close-settings" class="primary-btn">DONE</button>
+        </div>
       </div>
     </div>
 
@@ -174,6 +265,7 @@
         <div class="modal-actions">
           <button id="btn-resume" class="primary-btn">RESUME</button>
           <button id="btn-restart-pause" class="hud-btn">RESTART</button>
+          <button id="btn-exit-menu" class="hud-btn">MAIN MENU</button>
         </div>
       </div>
     </div>
